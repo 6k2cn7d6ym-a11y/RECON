@@ -2571,27 +2571,48 @@ function renderCoreScannerFromStorage(){
 function buildPersistencePanel(){
   var wl = _coreScanState.watchlist || {};
   var bands = {
-    high: { label:'80점+', min:60, total:0, held:0, broke:0 },  // 고점수
+    high: { label:'60점+', min:60, total:0, held:0, broke:0 },  // 고점수 (기준값 60 유지, 라벨만 정정)
     mid:  { label:'40~59', min:40, total:0, held:0, broke:0 },
     low:  { label:'40 미만', min:-999, total:0, held:0, broke:0 }
   };
   var sample = 0;
+  var missExcluded = 0;  // 데이터 실패 때문에 표본에서 빠진 종목 수
+  var missSkipped = 0;   // 표본에는 들어갔지만 데이터 실패 기록은 건너뛰고 집계한 종목 수
   Object.values(wl).forEach(function(e){
-    if(!e || !e.verdictHistory || e.verdictHistory.length < 2) return;
-    var first = e.verdictHistory[0];
-    var last  = e.verdictHistory[e.verdictHistory.length - 1];
+    if(!e || !e.verdictHistory) return;
+    // 데이터 일시 누락(dataMiss) / NO_DATA·ERROR 는 판정이 아니다(스캔 갱신 코드도 "판정 갱신 X").
+    // 번복으로 세지 않도록 first/last 선택에서 건너뛴다. 유효한 판정이 2개 미만이면 표본 제외.
+    var valid = e.verdictHistory.filter(function(h){ return h && !h.dataMiss && !isWatchlistEntryNoData(h.verdict); });
+    var skipped = e.verdictHistory.length - valid.length;
+    if(valid.length < 2){
+      // "데이터 실패로 제외"는 수정 전 코드라면 번복으로 잘못 집계됐을 종목만 센다:
+      // 원래 첫 기록이 점수 있는 ENTER이고 마지막 기록이 데이터 실패인 경우.
+      var rawFirst = e.verdictHistory[0], rawLast = e.verdictHistory[e.verdictHistory.length - 1];
+      if(e.verdictHistory.length >= 2 && rawFirst && rawFirst.verdict === 'ENTER' && rawFirst.score != null &&
+         rawLast && (rawLast.dataMiss || isWatchlistEntryNoData(rawLast.verdict))) missExcluded++;
+      return;
+    }
+    var first = valid[0];
+    var last  = valid[valid.length - 1];
     // 처음에 ENTER로 발굴된 것만 (진입 판단을 검증)
     if(first.verdict !== 'ENTER') return;
     if(first.score === undefined || first.score === null) return; // 점수 없는 옛 기록 제외
     var b = first.score >= 60 ? bands.high : first.score >= 40 ? bands.mid : bands.low;
     b.total++; sample++;
+    if(skipped > 0) missSkipped++;
     // 유지 = 마지막도 여전히 ENTER / WATCH_CLAUDE (유효), 번복 = WATCH_WEAK·BLOCK로 추락
     if(last.verdict === 'ENTER' || last.verdict === 'WATCH_CLAUDE') b.held++;
     else b.broke++;
   });
+  var missNote = missExcluded > 0 || missSkipped > 0
+    ? '<div style="color:var(--a);font-size:9px;margin-top:3px">' +
+      (missExcluded > 0 ? '데이터 실패로 제외 ' + missExcluded : '') +
+      (missExcluded > 0 && missSkipped > 0 ? ' · ' : '') +
+      (missSkipped > 0 ? '데이터 실패 기록 건너뜀 ' + missSkipped + '종목' : '') + '</div>'
+    : '';
   if(sample === 0){
     return '<div style="font-family:var(--mono);font-size:10px;color:var(--t3);background:var(--bg2);border-radius:8px;padding:8px 10px;margin-bottom:10px">'+
-      '📊 판정 지속성 검증 — 데이터 누적 중 (점수 기록이 2회 이상 쌓인 종목 필요). 스캔을 거듭하면 "점수대별로 ENTER 판정이 유지되나 번복되나"가 여기 쌓여요.</div>';
+      '📊 판정 지속성 검증 — 데이터 누적 중 (점수 기록이 2회 이상 쌓인 종목 필요). 스캔을 거듭하면 "점수대별로 ENTER 판정이 유지되나 번복되나"가 여기 쌓여요.' + missNote + '</div>';
   }
   var rowFor = function(b){
     if(b.total === 0) return '<span style="color:var(--t3)">'+b.label+': —</span>';
@@ -2604,7 +2625,7 @@ function buildPersistencePanel(){
     '<div style="color:var(--pu);font-weight:700;margin-bottom:3px">📊 판정 지속성 — 발굴 시점 점수대별 (표본 '+sample+')</div>'+
     '<div style="display:flex;flex-direction:column;gap:1px">'+
       rowFor(bands.high)+rowFor(bands.mid)+rowFor(bands.low)+
-    '</div>'+
+    '</div>'+ missNote +
     '<div style="color:var(--t3);font-size:9px;margin-top:4px">높은 점수일수록 유지율↑ 이면 점수가 맞는 것. 고점수인데 자주 번복되면 공식 조정 신호.</div>'+
   '</div>';
 }
