@@ -611,7 +611,7 @@ html,body{height:100%;background:var(--bg);color:var(--t);font-family:var(--sans
   </div>
   <div class="sg-row" style="flex-direction:column;align-items:flex-start;gap:6px">
     <div class="sg-label">저장 공간</div>
-    <div id="storageUsage" style="font-family:var(--mono);font-size:11px;color:var(--t2);white-space:pre-wrap;word-break:break-all">-</div>
+    <div class="storage-usage" style="font-family:var(--mono);font-size:11px;color:var(--t2);white-space:pre-wrap;word-break:break-all">-</div>
     <button onclick="renderStorageUsage()" style="font-size:11px;color:var(--t3);background:none;border:none;cursor:pointer;font-family:var(--mono);padding:0">↻ 다시 계산</button>
   </div>
   <div class="sg-row" style="cursor:pointer" onclick="clearAllData()"><div class="sg-label" style="color:var(--r)">모든 데이터 삭제</div></div>
@@ -704,6 +704,11 @@ html,body{height:100%;background:var(--bg);color:var(--t);font-family:var(--sans
     <div class="sg-row"><div><div class="sg-label">SWING 계좌 평가액 ($)</div><div class="sg-sub">이 모드 전용 · 빈칸이면 미표시</div></div><input id="swing_acctEquity" type="number" inputmode="decimal" placeholder="예: 100000" oninput="saveRiskSettings('swing')" style="width:120px;text-align:right;background:var(--bg1);border:1px solid var(--b);border-radius:8px;padding:8px 10px;color:var(--t);font-family:var(--mono);font-size:13px"></div>
     <div class="sg-row"><div><div class="sg-label">거래당 리스크 (%)</div><div class="sg-sub">한 거래 최대 손실 = 계좌의 N%</div></div><div class="sg-val" id="swing_riskPctPerTrade" onclick="cycleRisk('swing','riskPctPerTrade',['0.5','1.0','1.5','2.0'])">1.0</div></div>
     <div class="sg-row"><div><div class="sg-label">종목당 최대 비중 (%)</div><div class="sg-sub">한 종목 집중 한도</div></div><div class="sg-val" id="swing_maxPositionPct" onclick="cycleRisk('swing','maxPositionPct',['10','15','20','25'])">20</div></div>
+  <div class="sg-row" style="flex-direction:column;align-items:flex-start;gap:6px">
+    <div class="sg-label">저장 공간</div>
+    <div class="storage-usage" style="font-family:var(--mono);font-size:11px;color:var(--t2);white-space:pre-wrap;word-break:break-all">-</div>
+    <button onclick="renderStorageUsage()" style="font-size:11px;color:var(--t3);background:none;border:none;cursor:pointer;font-family:var(--mono);padding:0">↻ 다시 계산</button>
+  </div>
     <div class="sg-title">공통 설정</div>
     <div class="sg-row"><div><div class="sg-label">Claude API</div><div class="sg-sub">Worker 프록시</div></div><div style="font-family:var(--mono);font-size:11px;color:var(--g)" id="swingKeyStatus">✓ Worker 프록시</div></div>
   </div>
@@ -755,6 +760,10 @@ html,body{height:100%;background:var(--bg);color:var(--t);font-family:var(--sans
   <div id="coreScannerStatus" style="display:none;margin:0 16px 8px;padding:10px 14px;background:var(--bg1);border:1px solid var(--b);border-radius:10px;font-family:var(--mono);font-size:11px;color:var(--t2)">
     대기 중...
   </div>
+  <div id="coreStorageWarn" style="display:none;margin:0 16px 8px;font-family:var(--mono);font-size:11px;color:var(--a)">
+    <button onclick="toggleStorageInline(this)" style="font-size:11px;color:var(--a);background:none;border:1px solid var(--b);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:var(--mono)">저장 공간 보기</button>
+    <div class="storage-usage" hidden style="font-family:var(--mono);font-size:11px;color:var(--t2);white-space:pre-wrap;word-break:break-all;margin-top:6px"></div>
+  </div>
   <div id="coreScannerSummary" style="display:none;margin:0 16px 10px;padding:10px 14px;background:rgba(159,122,255,.06);border:1px solid rgba(159,122,255,.2);border-radius:10px;font-family:var(--mono);font-size:11px;color:var(--t)">
   </div>
   <div id="coreScannerResults" style="padding:0 16px">
@@ -777,6 +786,11 @@ html,body{height:100%;background:var(--bg);color:var(--t);font-family:var(--sans
     <div class="sg-row"><div><div class="sg-label">CORE 계좌 평가액 ($)</div><div class="sg-sub">이 모드 전용 · 빈칸이면 미표시</div></div><input id="core_acctEquity" type="number" inputmode="decimal" placeholder="예: 200000" oninput="saveRiskSettings('core')" style="width:120px;text-align:right;background:var(--bg1);border:1px solid var(--b);border-radius:8px;padding:8px 10px;color:var(--t);font-family:var(--mono);font-size:13px"></div>
     <div class="sg-row"><div><div class="sg-label">거래당 리스크 (%)</div><div class="sg-sub">한 거래 최대 손실 = 계좌의 N%</div></div><div class="sg-val" id="core_riskPctPerTrade" onclick="cycleRisk('core','riskPctPerTrade',['0.5','1.0','1.5','2.0'])">1.0</div></div>
     <div class="sg-row"><div><div class="sg-label">종목당 최대 비중 (%)</div><div class="sg-sub">한 종목 집중 한도</div></div><div class="sg-val" id="core_maxPositionPct" onclick="cycleRisk('core','maxPositionPct',['10','15','20','25'])">20</div></div>
+  <div class="sg-row" style="flex-direction:column;align-items:flex-start;gap:6px">
+    <div class="sg-label">저장 공간</div>
+    <div class="storage-usage" style="font-family:var(--mono);font-size:11px;color:var(--t2);white-space:pre-wrap;word-break:break-all">-</div>
+    <button onclick="renderStorageUsage()" style="font-size:11px;color:var(--t3);background:none;border:none;cursor:pointer;font-family:var(--mono);padding:0">↻ 다시 계산</button>
+  </div>
     <div class="sg-title">공통 설정</div>
     <div class="sg-row"><div><div class="sg-label">Claude API</div><div class="sg-sub">Worker 프록시</div></div><div style="font-family:var(--mono);font-size:11px;color:var(--g)" id="coreKeyStatus">✓ Worker 프록시</div></div>
   </div>
@@ -2164,8 +2178,11 @@ async function runCoreScanner(){
   if(summaryEl) summaryEl.style.display = 'none';
   
   _reconTrackSaveFailed = false;
+  _coreScanQuotaFailed = false;
+  syncCoreStorageWarn('');
   var setStatus = function(msg){
     if(statusEl) statusEl.textContent = msg + (msg && _reconTrackSaveFailed ? ' · ' + RECON_TRACK_SAVE_FAIL_MSG : '');
+    syncCoreStorageWarn(msg);
   };
   
   try {
@@ -2369,7 +2386,7 @@ async function runCoreScanner(){
           (improvedStocks.length > 0 ? ' · 📈 복구: '+improvedStocks.length+'개' : '')+
           (degradedStocks.length > 0 ? ' · ⚠ 악화: '+degradedStocks.length+'개' : '')+
         '</div>'+
-        (_reconTrackSaveFailed ? '<div style="color:var(--a);margin-top:4px">'+RECON_TRACK_SAVE_FAIL_MSG+'</div>' : '');
+        (_reconTrackSaveFailed ? '<div style="color:var(--a);margin-top:4px">'+RECON_TRACK_SAVE_FAIL_MSG+' <button onclick="toggleStorageInline(this)" style="font-size:11px;color:var(--a);background:none;border:1px solid var(--b);border-radius:8px;padding:3px 8px;cursor:pointer;font-family:var(--mono)">저장 공간 보기</button><div class="storage-usage" hidden style="font-family:var(--mono);font-size:11px;color:var(--t2);white-space:pre-wrap;word-break:break-all;margin-top:6px"></div></div>' : '');
     }
     
     setStatus('');
@@ -2427,9 +2444,9 @@ async function runCoreScanner(){
     renderCoreScannerResults({ new: newStocks, kept: keptStocks, improved: improvedStocks, degraded: degradedStocks });
     
   } catch(e){
-    console.error('[CoreScan] Failed:', e);
-    if(e && e.name === 'QuotaExceededError') setStatus('❌ 스캔 실패: 저장 공간 부족 — 설정 > 저장 공간에서 사용량 확인');
-    else setStatus('❌ 스캔 실패: ' + e.message);
+    if(summaryEl) summaryEl.style.display = 'none';
+    if(statusEl) statusEl.style.display = '';
+    handleCoreScanError(e, setStatus);
   } finally {
     _coreScanState.running = false;
     if(btn){ btn.disabled = false; btn.textContent = '스캔'; }
@@ -10818,18 +10835,47 @@ function calcStorageUsage(storage){
   return { total: total, count: storage.length, top: items.slice(0, 10), mcap: mc };
 }
 function renderStorageUsage(){
-  var el = document.getElementById('storageUsage');
-  if(!el) return;
+  var els = document.querySelectorAll('.storage-usage');
+  if(!els.length) return;
+  var text;
   try{
     var kb = function(n){ return (n / 1024).toFixed(1) + 'KB'; };
     var u = calcStorageUsage(localStorage);
     var lines = ['합계 ' + kb(u.total) + ' (문자 수 기준 · 키 ' + u.count + '개 · 한도는 브라우저별, 보통 약 5MB)'];
     u.top.forEach(function(it){ lines.push(it.k + '  ' + kb(it.size)); });
     if(u.mcap.n) lines.push('mcap_* (' + u.mcap.n + '개 합계)  ' + kb(u.mcap.size));
-    el.textContent = lines.join('\n');
+    text = lines.join('\n');
   }catch(e){
-    el.textContent = '계산 실패: ' + (e && e.message);
+    text = '계산 실패: ' + (e && e.message);
   }
+  for(var i = 0; i < els.length; i++) els[i].textContent = text;
+}
+// 저장 공간 경고 옆 "보기" 버튼: 같은 부모 안의 .storage-usage 를 펼치고 접는다(보기 전용 · 화면 이동·삭제 없음).
+function toggleStorageInline(btn){
+  var box = btn && btn.parentNode && btn.parentNode.querySelector('.storage-usage');
+  if(!box) return;
+  if(box.hidden){ renderStorageUsage(); box.hidden = false; btn.textContent = '저장 공간 닫기'; }
+  else { box.hidden = true; btn.textContent = '저장 공간 보기'; }
+}
+// CORE 스캔 상태줄 아래 경고 영역: reconTrack 저장 실패이거나 스캔이 용량 초과로 실패했을 때만 보인다.
+var _coreScanQuotaFailed = false;
+function syncCoreStorageWarn(msg){
+  var w = document.getElementById('coreStorageWarn');
+  if(!w) return;
+  var show = !!(msg && (_reconTrackSaveFailed || _coreScanQuotaFailed));
+  w.style.display = show ? '' : 'none';
+  if(!show){
+    var box = w.querySelector('.storage-usage'), b = w.querySelector('button');
+    if(box) box.hidden = true;
+    if(b) b.textContent = '저장 공간 보기';
+  }
+}
+function handleCoreScanError(e, setStatus){
+  console.error('[CoreScan] Failed:', e);
+  if(e && e.name === 'QuotaExceededError'){
+    _coreScanQuotaFailed = true;
+    setStatus('❌ 스캔 실패: 저장 공간 부족 — 아래 "저장 공간 보기"로 사용량 확인');
+  } else setStatus('❌ 스캔 실패: ' + e.message);
 }
 
 function resetUsage(){
